@@ -14,12 +14,13 @@ and the Flutter guide for
 > **This is a modified copy of [AppFlowy Editor](https://github.com/AppFlowy-IO/appflowy-editor).**
 > It isn't made or supported by AppFlowy. The branch `patches-6.2.0` is version 6.2.0 as
 > published on pub.dev (upstream commit `580399be`, which still says 6.1.0 in `pubspec.yaml`),
-> with four changes, each in its own commit:
+> with five changes, each in its own commit:
 >
 > 1. It builds on Flutter 3.44 and later (`delta_input_service.dart`).
 > 2. A mobile toolbar menu has room to open when there's no on-screen keyboard (`mobile_toolbar_v2.dart`).
 > 3. An editor with `shrinkWrap` set works inside a page that scrolls (`editor.dart`).
 > 4. Deleting a selection that ends in a nested block keeps the blocks nested after it (`selection_commands.dart`).
+> 5. Undo after pasting several lines into a block gives back the blocks nested in it (`copy_paste_extension.dart`).
 >
 > Search the code for `Fork patch` to find them. The licences are upstream's, unchanged: see [License](#license).
 

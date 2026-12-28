@@ -99,8 +99,12 @@ extension EditorCopyPaste on EditorState {
       );
     }
 
+    // Fork patch 5: the nested nodes are copied, so the current node still has
+    // them when it's deleted, and undo brings them back. The path is worked out
+    // before they go in, so the cursor stays after what was pasted.
+    final path = calculatePath(selection.start.path, nodes);
     for (final child in node.children) {
-      nodes.last.insert(child);
+      nodes.last.insert(child.copyWith());
     }
 
     transaction.insertNodes(selection.end.path, nodes);
@@ -108,7 +112,6 @@ extension EditorCopyPaste on EditorState {
     // delete the current node.
     transaction.deleteNode(node);
 
-    final path = calculatePath(selection.start.path, nodes);
     transaction.afterSelection = Selection.collapsed(
       Position(
         path: path,

@@ -48,6 +48,59 @@ void main() async {
       expect(editor.nodeAtPath([2])!.delta!.toPlainText(), pastedText);
     });
 
+    // Test case: Paste multiple nodes into a node with nested nodes
+    for (final list in [false, true]) {
+      test('undo a paste into a node with nested nodes - ${list ? 2 : 1}',
+          () async {
+        final editorState = EditorState(
+          document: Document(
+            root: pageNode(
+              children: [
+                bulletedListNode(
+                  text: 'item',
+                  children: [
+                    bulletedListNode(
+                      text: 'nested',
+                      children: [bulletedListNode(text: 'deep')],
+                    ),
+                    bulletedListNode(text: 'nested two'),
+                  ],
+                ),
+                bulletedListNode(text: 'next'),
+              ],
+            ),
+          ),
+        );
+        final before = editorState.document.toJson();
+        editorState.selection =
+            Selection.collapsed(Position(path: [0], offset: 4));
+        await editorState.pasteMultiLineNodes([
+          for (final text in ['one', 'two'])
+            list ? bulletedListNode(text: text) : paragraphNode(text: text),
+        ]);
+
+        String? textAt(Path path) =>
+            editorState.getNodeAtPath(path)?.delta?.toPlainText();
+        expect(textAt([0]), 'itemone');
+        expect(textAt([1]), 'two');
+        expect(textAt([1, 0]), 'nested');
+        expect(textAt([1, 0, 0]), 'deep');
+        expect(textAt([1, 1]), 'nested two');
+        expect(textAt([2]), 'next');
+        // The cursor is after what was pasted.
+        expect(
+          editorState.selection,
+          Selection.collapsed(Position(path: [1], offset: 3)),
+        );
+
+        final after = editorState.document.toJson();
+        editorState.undoManager.undo();
+        expect(editorState.document.toJson(), before);
+        editorState.undoManager.redo();
+        expect(editorState.document.toJson(), after);
+      });
+    }
+
     // Test case: Paste multiple nodes that start with delta node
     testWidgets('paste multiple nodes that start with delta node',
         (tester) async {
