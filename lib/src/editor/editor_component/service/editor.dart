@@ -296,6 +296,18 @@ class _AppFlowyEditorState extends State<AppFlowyEditor> {
   Widget build(BuildContext context) {
     services ??= _buildServices(context);
 
+    // Fork patch 3: a shrink-wrapped editor sits in a page that scrolls, where
+    // this overlay has no height to fill (it sizes to its constraints).
+    // Its menus and toolbars use the app's own overlay. Only the drop targets on
+    // a desktop (renderDropTargetForOffset) look this one up; without it they
+    // draw in the nearest overlay above the editor. So it's left out.
+    if (widget.shrinkWrap) {
+      return Provider.value(
+        value: editorState,
+        child: FocusScope(child: services!),
+      );
+    }
+
     return Provider.value(
       value: editorState,
       child: FocusScope(
