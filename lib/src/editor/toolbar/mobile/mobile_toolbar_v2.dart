@@ -402,6 +402,9 @@ class _MobileToolbarState extends State<_MobileToolbar>
                 );
               }
             }
+            // Fork patch 2: with no on-screen keyboard (a hardware keyboard on
+            // a tablet, or a desktop), a menu still needs room to open in.
+            if (showingMenu && keyboardHeight < 240) keyboardHeight = 240;
             return SizedBox(
               height: keyboardHeight,
               child: (showingMenu && selectedMenuIndex != null)
