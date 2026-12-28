@@ -150,5 +150,84 @@ void main() async {
         '0.1. Welcome to AppFlowy Editor 🔥!',
       );
     });
+
+    // above
+    // * item
+    //   * first
+    //     * inner
+    //   * second
+    //     * deep
+    //   * third
+    // * next
+    Node item(String text, [List<Node> children = const []]) =>
+        bulletedListNode(text: text, children: children);
+    EditorState nestedList() => EditorState(
+          document: Document(
+            root: pageNode(
+              children: [
+                paragraphNode(text: 'above'),
+                item('item', [
+                  item('first', [item('inner')]),
+                  item('second', [item('deep')]),
+                  item('third'),
+                ]),
+                item('next'),
+              ],
+            ),
+          ),
+        );
+    List<String> outline(EditorState editorState) {
+      final lines = <String>[];
+      void visit(Node node, int depth) {
+        lines.add('${'  ' * depth}${node.delta?.toPlainText()}');
+        for (final child in node.children) {
+          visit(child, depth + 1);
+        }
+      }
+
+      for (final node in editorState.document.root.children) {
+        visit(node, 0);
+      }
+      return lines;
+    }
+
+    for (final (name, selection, expected) in [
+      (
+        'the first nested node',
+        Selection(
+          start: Position(path: [0], offset: 2),
+          end: Position(path: [1, 0], offset: 2),
+        ),
+        ['abrst', '  inner', '  second', '    deep', '  third', 'next'],
+      ),
+      (
+        'a node nested two deep',
+        Selection(
+          start: Position(path: [0], offset: 2),
+          end: Position(path: [1, 0, 0], offset: 2),
+        ),
+        ['abner', '  second', '    deep', '  third', 'next'],
+      ),
+      (
+        'a node nested in the first one',
+        Selection(
+          start: Position(path: [1], offset: 2),
+          end: Position(path: [1, 1], offset: 2),
+        ),
+        ['above', 'itcond', '  deep', '  third', 'next'],
+      ),
+    ]) {
+      test('the nodes nested after a selection ending in $name are kept',
+          () async {
+        final editorState = nestedList();
+        final before = outline(editorState);
+        await editorState.deleteSelection(selection);
+        expect(outline(editorState), expected);
+        editorState.undoManager.undo();
+        expect(outline(editorState), before);
+        editorState.undoManager.redo();
+        expect(outline(editorState), expected);
+      });
+    }
   });
 }

@@ -122,6 +122,8 @@ extension SelectionTransform on EditorState {
           continue;
         }
 
+        _keepNestedAfterSelection(transaction, nodes, ignoreNodeTypes);
+
         // If the last node is also a text node and not a node inside table cell,
         // and also the current node isn't inside table cell, then we can merge
         // the text between the two nodes.
@@ -134,25 +136,6 @@ extension SelectionTransform on EditorState {
             leftOffset: selection.startIndex,
             rightOffset: selection.endIndex,
           );
-
-          // combine the children of the last node into the first node.
-          final last = nodes.last;
-
-          if (last.children.isNotEmpty) {
-            if (indentableBlockTypes.contains(node.type)) {
-              transaction.insertNodes(
-                node.path + [0],
-                last.children,
-                deepCopy: true,
-              );
-            } else {
-              transaction.insertNodes(
-                node.path.next,
-                last.children,
-                deepCopy: true,
-              );
-            }
-          }
         }
 
         // Otherwise, we can just delete the selected text.
@@ -187,6 +170,48 @@ extension SelectionTransform on EditorState {
     await apply(transaction);
 
     return true;
+  }
+
+  /// Fork patch 4: deleting a node deletes everything nested in it, so what's
+  /// nested in a deleted one after the end of the selection is put back after
+  /// the first node, in order. That's the last node's own children (all that
+  /// the release keeps), and, when a node it's nested in is deleted, the rest
+  /// of that node's children, and so on up.
+  ///
+  /// Each goes in at the depth it had, or in the first node if that was deeper
+  /// (after it, if it can't have nested nodes).
+  void _keepNestedAfterSelection(
+    Transaction transaction,
+    List<Node> nodes,
+    List<String> ignoreNodeTypes,
+  ) {
+    final first = nodes.first;
+    if ([first, nodes.last].any(
+      (node) => ignoreNodeTypes.contains(node.parent?.type),
+    )) {
+      return;
+    }
+    final firstPath = first.path;
+
+    Node? inside;
+    Node? node = nodes.last;
+    while (node != null && node != first && nodes.contains(node)) {
+      final children = node.children;
+      final kept = inside == null
+          ? children
+          : children.skip(children.indexOf(inside) + 1);
+      final depth = node.path.length + 1;
+      transaction.insertNodes(
+        depth > firstPath.length
+            ? (indentableBlockTypes.contains(first.type)
+                ? firstPath + [0]
+                : firstPath.next)
+            : firstPath.sublist(0, depth).next,
+        kept,
+      );
+      inside = node;
+      node = node.parent;
+    }
   }
 
   /// move the cursor forward.
