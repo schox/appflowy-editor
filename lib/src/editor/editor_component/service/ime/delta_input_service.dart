@@ -109,6 +109,12 @@ class DeltaTextInputService extends TextInputService with DeltaTextInputClient {
     return onPerformAction(action);
   }
 
+  // Fork patch 1: Flutter 3.44 added TextInputClient.onFocusReceived, and a
+  // DeltaTextInputClient has to give its own. Upstream's main has the same
+  // since 41335c54, which isn't in a release yet.
+  @override
+  bool onFocusReceived() => false;
+
   @override
   void performPrivateCommand(String action, Map<String, dynamic> data) {}
 
