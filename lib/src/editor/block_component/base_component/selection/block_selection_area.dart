@@ -98,11 +98,12 @@ class _BlockSelectionAreaState extends State<BlockSelectionArea> {
         }
 
         final path = widget.node.path;
-        if (!path.inSelection(selection)) {
+        final editorState = context.read<EditorState>();
+        // Fork patch 6: a table's cells by where they are, not as they're stored.
+        if (_selectedHere(editorState, selection) == null) {
           return sizedBox;
         }
 
-        final editorState = context.read<EditorState>();
         if (editorState.selectionType == SelectionType.block) {
           if (!widget.supportTypes.contains(BlockSelectionType.block) ||
               !path.inSelection(selection, isSameDepth: true) ||
@@ -165,6 +166,14 @@ class _BlockSelectionAreaState extends State<BlockSelectionArea> {
     );
   }
 
+  /// Fork patch 6: the part of this node that's selected, to draw, or null.
+  Selection? _selectedHere(EditorState editorState, Selection selection) {
+    if (editorState.selectsCells) {
+      return selectionInNode(editorState.document, widget.node, selection);
+    }
+    return widget.node.path.inSelection(selection) ? selection : null;
+  }
+
   void _updateSelectionIfNeeded() {
     if (!mounted) {
       return;
@@ -173,8 +182,14 @@ class _BlockSelectionAreaState extends State<BlockSelectionArea> {
     final selection = widget.listenable.value?.normalized;
     final path = widget.node.path;
 
+    // Fork patch 6: the part of it that's selected, which for a table's cell is
+    // by where it is, not as it's stored.
+    final here = selection == null
+        ? null
+        : _selectedHere(context.read<EditorState>(), selection);
+
     // the current path is in the selection
-    if (selection != null && path.inSelection(selection)) {
+    if (selection != null && here != null) {
       if (widget.supportTypes.contains(BlockSelectionType.block) &&
           context.read<EditorState>().selectionType == SelectionType.block) {
         if (!path.inSelection(selection, isSameDepth: true)) {
@@ -206,7 +221,7 @@ class _BlockSelectionAreaState extends State<BlockSelectionArea> {
           });
         }
       } else if (widget.supportTypes.contains(BlockSelectionType.selection)) {
-        final rects = widget.delegate.getRectsInSelection(selection);
+        final rects = widget.delegate.getRectsInSelection(here);
         if (!_deepEqual(rects, prevSelectionRects)) {
           setState(() {
             prevSelectionRects = rects;

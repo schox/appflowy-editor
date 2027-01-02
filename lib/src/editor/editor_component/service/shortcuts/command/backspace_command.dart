@@ -175,6 +175,18 @@ CommandShortcutEventHandler _backspaceInSelectAll = (editorState) {
   }
 
   final transaction = editorState.transaction;
+  // Fork patch 6: a table that's selected by its cells isn't one of the nodes in
+  // the selection, and everything goes.
+  if (editorState.selectsCells) {
+    final count = editorState.document.root.children.length;
+    transaction
+      ..insertNode([0], paragraphNode())
+      ..deleteNodesAtPath([0], count)
+      ..afterSelection = Selection.collapsed(Position(path: [0]));
+    editorState.apply(transaction);
+    return KeyEventResult.handled;
+  }
+
   final nodes = editorState.getNodesInSelection(selection);
   transaction.deleteNodes(nodes);
 

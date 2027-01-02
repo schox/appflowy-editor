@@ -153,6 +153,9 @@ class EditorState {
 
   /// Sets the selection of the editor.
   set selection(Selection? value) {
+    // Fork patch 6: from one cell of a table to another, both are whole.
+    if (value != null && selectsCells) value = withWholeCells(document, value);
+
     // clear the toggled style when the selection is changed.
     if (selectionNotifier.value != value) {
       _toggledStyle.clear();
@@ -268,6 +271,19 @@ class EditorState {
 
   bool enableAutoComplete = false;
   AppFlowyAutoCompleteTextProvider? autoCompleteTextProvider;
+
+  /// Fork patch 6: whether a selection in a table is of its cells by where they
+  /// are, not as they're stored. Only with [deleteAcrossBlocks]: what's deleted
+  /// has to be what's drawn, and the editor's own deletion goes by how they're
+  /// stored.
+  bool get selectsCells => deleteAcrossBlocks != null;
+
+  /// Fork patch 7: asked before a selection over several blocks that has an end
+  /// in a table, or in a block with no text, is deleted. It says
+  /// whether it has deleted it. It must apply its transaction before it
+  /// returns: some callers don't wait for the deletion.
+  bool Function(EditorState editorState, Selection selection)?
+      deleteAcrossBlocks;
 
   // only used for testing
   bool disableSealTimer = false;
@@ -482,7 +498,11 @@ class EditorState {
         endNode: endNode,
       ).toList();
 
-      return selection.isForward ? nodes.reversed.toList() : nodes;
+      // Fork patch 6: a table's cells by where they are, not as they're stored.
+      final selected = selectsCells
+          ? withCellsInSelection(document, nodes, normalized)
+          : nodes;
+      return selection.isForward ? selected.reversed.toList() : selected;
     }
 
     // If we don't have both nodes, we can't find the nodes in the selection.
@@ -603,7 +623,9 @@ class EditorState {
           continue;
         }
         final nodeRects = selectable.getRectsInSelection(
-          selection,
+          // Fork patch 6.
+          (selectsCells ? selectionInNode(document, node, selection) : null) ??
+              selection,
           shiftWithBaseOffset: true,
         );
         if (nodeRects.isEmpty) {
