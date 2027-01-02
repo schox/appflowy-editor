@@ -83,5 +83,30 @@ void main() async {
       expect(tableNode.getRowHeight(0), row0beforeHeight);
       await editor.dispose();
     });
+
+    testWidgets('a row measured again is no step in undo', (tester) async {
+      final tableNode = TableNode.fromList([
+        ['one', 'two'],
+        ['three', 'four'],
+      ]);
+      final editor = tester.editor..addNode(tableNode.node);
+      await editor.startTesting();
+      await tester.pumpAndSettle();
+      final before = tableNode.getRowHeight(0);
+
+      await editor.updateSelection(
+        Selection.single(path: [0, 0, 0], startOffset: 3),
+      );
+      await editor.ime.insertText(' with more words than one line holds' * 3);
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+      expect(tableNode.getRowHeight(0), greaterThan(before));
+
+      editor.editorState.undoManager.undo();
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+      expect(editor.nodeAtPath([0, 0, 0])!.delta!.toPlainText(), 'one');
+      expect(editor.editorState.undoManager.undoStack.isEmpty, true);
+      expect(editor.editorState.undoManager.redoStack.isNonEmpty, true);
+      await editor.dispose();
+    });
   });
 }

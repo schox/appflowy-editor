@@ -138,7 +138,13 @@ class _TableColState extends State<TableCol> {
         );
         if (transaction.operations.isNotEmpty) {
           transaction.afterSelection = transaction.beforeSelection;
-          widget.editorState.apply(transaction);
+          // Fork patch 9: a row's height is measured, not something that was
+          // done. As a step of its own in Undo, the row was measured again as
+          // soon as it was undone, and nothing before it could be.
+          widget.editorState.apply(
+            transaction,
+            options: const ApplyOptions(source: TransactionSource.none),
+          );
         }
       });
 }
