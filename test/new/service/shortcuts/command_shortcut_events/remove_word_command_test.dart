@@ -349,6 +349,43 @@ void main() async {
 
         await editor.dispose();
       });
+
+      // Before
+      // Welcome to AppFlowy |Editor 🔥!|
+      // After
+      // Welcome to AppFlowy |
+      testWidgets('with text selected to the end of the line', (tester) async {
+        for (final backwards in [false, true]) {
+          final editor = tester.editor..addParagraph(initialText: text);
+          await editor.startTesting();
+          const start = 'Welcome to AppFlowy '.length;
+          final selection = Selection.single(
+            path: [0],
+            startOffset: start,
+            endOffset: text.length,
+          );
+          await editor
+              .updateSelection(backwards ? selection.reversed : selection);
+
+          await editor.pressKey(
+            key: LogicalKeyboardKey.delete,
+            isAltPressed: Platform.isMacOS,
+            isControlPressed: Platform.isWindows || Platform.isLinux,
+          );
+          await tester.pumpAndSettle();
+
+          expect(
+            editor.nodeAtPath([0])?.delta?.toPlainText(),
+            'Welcome to AppFlowy ',
+          );
+          expect(
+            editor.selection,
+            Selection.single(path: [0], startOffset: start),
+          );
+
+          await editor.dispose();
+        }
+      });
     });
   });
 }

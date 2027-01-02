@@ -105,7 +105,8 @@ CommandShortcutEventHandler _deleteRightWordCommandHandler = (editorState) {
     return KeyEventResult.ignored;
   }
 
-  if (selection.isCollapsed && selection.start.offset == delta.length) {
+  // Fork patch 13: with words selected, they're what's deleted, as to the left.
+  if (!selection.isCollapsed || selection.start.offset == delta.length) {
     return deleteCommand.execute(editorState);
   }
 
