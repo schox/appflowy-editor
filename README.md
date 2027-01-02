@@ -14,7 +14,7 @@ and the Flutter guide for
 > **This is a modified copy of [AppFlowy Editor](https://github.com/AppFlowy-IO/appflowy-editor).**
 > It isn't made or supported by AppFlowy. The branch `patches-6.2.0` is version 6.2.0 as
 > published on pub.dev (upstream commit `580399be`, which still says 6.1.0 in `pubspec.yaml`),
-> with eleven changes, each in its own commit:
+> with twelve changes, each in its own commit:
 >
 > 1. It builds on Flutter 3.44 and later (`delta_input_service.dart`).
 > 2. A mobile toolbar menu has room to open when there's no on-screen keyboard (`mobile_toolbar_v2.dart`).
@@ -27,6 +27,7 @@ and the Flutter guide for
 > 9. A table row's measured height isn't a step in Undo (`table_col.dart`).
 > 10. Redo goes back over several steps. It's upstream's #1192, with one line added: an edit made after everything is undone clears what there was to redo (`undo_manager.dart`, `editor_state.dart`, `appflowy_editor.dart`).
 > 11. A transaction that's never applied leaves nothing for the next one, in any document (`transaction.dart`).
+> 12. In debug mode, tests can choose the platform with `debugDefaultTargetPlatformOverride` (`platform_extension.dart`, `delta_input_on_insert_impl.dart`).
 >
 > Search the code for `Fork patch` to find them. The licences are upstream's, unchanged: see [License](#license).
 

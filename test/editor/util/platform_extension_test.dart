@@ -22,5 +22,20 @@ void main() {
         expect(PlatformExtension.isWebOnMacOS, false);
       }
     });
+
+    test('a test can choose the platform', () {
+      try {
+        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+        expect(PlatformExtension.isAndroid, true);
+        expect(PlatformExtension.isMobile, true);
+        expect(PlatformExtension.isDesktop, false);
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        expect(PlatformExtension.isWindows, true);
+        expect(PlatformExtension.isMobile, false);
+        expect(PlatformExtension.isDesktopOrWeb, true);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
   });
 }
