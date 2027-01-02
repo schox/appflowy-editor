@@ -61,6 +61,16 @@ extension SelectionTransform on EditorState {
     // Normalize the selection so that it is never reversed or extended.
     selection = selection.normalized;
 
+    // Fork patch 7: the app's own rules for a selection with an end in a table,
+    // or in a block with no text.
+    if (!selection.isSingle &&
+        [selection.start, selection.end]
+            .map((end) => getNodeAtPath(end.path))
+            .any((node) => tableCellOf(node) != null || node?.delta == null) &&
+        (deleteAcrossBlocks?.call(this, selection) ?? false)) {
+      return true;
+    }
+
     // Start a new transaction.
     final transaction = this.transaction;
 

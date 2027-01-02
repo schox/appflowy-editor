@@ -108,4 +108,41 @@ void main() {
     editorState.undoManager.undo();
     expect(editorState.document.toJson(), before);
   });
+
+  test('the function is asked before such a selection is deleted', () async {
+    final asked = <Selection>[];
+    final editorState = stateOf()
+      ..deleteAcrossBlocks = (_, selection) {
+        asked.add(selection);
+        return true;
+      };
+    final before = editorState.document.toJson();
+    final selection =
+        Selection(start: inCell(1, 1, 2), end: Position(path: [2], offset: 3));
+    await editorState.deleteSelection(selection);
+    expect(asked, [selection]);
+    expect(editorState.document.toJson(), before);
+
+    // Not within one cell, nor over ordinary lines.
+    await editorState.deleteSelection(
+      Selection(start: inCell(0, 0, 0), end: inCell(0, 0, 2)),
+    );
+    expect(asked.length, 1);
+    expect(editorState.getNodeAtPath([1, 0, 0])!.delta!.toPlainText(), 'c0');
+  });
+
+  test('when it says no, the editor deletes as it does without it', () async {
+    final documents = <Map<String, Object>>[];
+    for (final selectsCells in [true, false]) {
+      final editorState = stateOf(selectsCells: selectsCells);
+      await editorState.deleteSelection(
+        Selection(
+          start: Position(path: [0], offset: 2),
+          end: Position(path: [2], offset: 3),
+        ),
+      );
+      documents.add(editorState.document.toJson());
+    }
+    expect(documents.first, documents.last);
+  });
 }

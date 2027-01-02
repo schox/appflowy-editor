@@ -14,7 +14,7 @@ and the Flutter guide for
 > **This is a modified copy of [AppFlowy Editor](https://github.com/AppFlowy-IO/appflowy-editor).**
 > It isn't made or supported by AppFlowy. The branch `patches-6.2.0` is version 6.2.0 as
 > published on pub.dev (upstream commit `580399be`, which still says 6.1.0 in `pubspec.yaml`),
-> with six changes, each in its own commit:
+> with seven changes, each in its own commit:
 >
 > 1. It builds on Flutter 3.44 and later (`delta_input_service.dart`).
 > 2. A mobile toolbar menu has room to open when there's no on-screen keyboard (`mobile_toolbar_v2.dart`).
@@ -22,6 +22,7 @@ and the Flutter guide for
 > 4. Deleting a selection that ends in a nested block keeps the blocks nested after it (`selection_commands.dart`).
 > 5. Undo after pasting several lines into a block gives back the blocks nested in it (`copy_paste_extension.dart`).
 > 6. What's selected in a table is its cells by where they are, and not as they're stored: the block between two cells, or row by row across the table's edge. Only with `EditorState.deleteAcrossBlocks` set (`table_selection.dart`, `editor_state.dart`, `block_selection_area.dart`, `backspace_command.dart`).
+> 7. `EditorState.deleteAcrossBlocks`: an app's own function, asked first when a selection over several blocks has an end in a table or in a block with no text (`selection_commands.dart`).
 >
 > Search the code for `Fork patch` to find them. The licences are upstream's, unchanged: see [License](#license).
 
