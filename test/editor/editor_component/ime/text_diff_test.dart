@@ -61,5 +61,46 @@ void main() {
       expect(deltas.length, 1);
       expect(deltas.first is TextEditingDeltaNonTextUpdate, true);
     });
+
+    test('getTextEditingDeltas over the whole selection', () {
+      // "5" typed over "500\n10" looks as if only "00\n10" was deleted.
+      const oldValue = TextEditingValue(
+        text: 'a 500\n10 b',
+        selection: TextSelection(baseOffset: 2, extentOffset: 8),
+      );
+      const newValue = TextEditingValue(
+        text: 'a 5 b',
+        selection: TextSelection.collapsed(offset: 3),
+      );
+
+      final deltas =
+          getTextEditingDeltas(oldValue, newValue, replacesSelection: true);
+      expect(deltas.length, 1);
+      final delta = deltas.first as TextEditingDeltaReplacement;
+      expect(delta.replacementText, '5');
+      expect(delta.replacedRange, const TextRange(start: 2, end: 8));
+
+      // Without that, it's the smallest change, as it was.
+      expect(
+        getTextEditingDeltas(oldValue, newValue).first
+            is TextEditingDeltaDeletion,
+        true,
+      );
+    });
+
+    test('getSelectionDiff when something else changed', () {
+      const oldValue = TextEditingValue(
+        text: 'one two three',
+        selection: TextSelection(baseOffset: 4, extentOffset: 7),
+      );
+      expect(
+        getSelectionDiff(oldValue, const TextEditingValue(text: 'on x three')),
+        null,
+      );
+      expect(
+        getSelectionDiff(oldValue, const TextEditingValue(text: 'one three')),
+        null,
+      );
+    });
   });
 }

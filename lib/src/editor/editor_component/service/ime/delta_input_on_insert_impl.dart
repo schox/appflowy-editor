@@ -40,6 +40,11 @@ Future<void> onInsert(
     return;
   }
 
+  // Fork patch 8: what the keyboard says of the cursor is about its own text,
+  // which isn't this block's when several went, or one with no text.
+  final replacesBlocks = !selection.isSingle ||
+      editorState.getNodeAtPath(selection.start.path)?.delta == null;
+
   if (!selection.isCollapsed) {
     await editorState.deleteSelection(selection);
   }
@@ -66,16 +71,23 @@ Future<void> onInsert(
     );
   }
 
-  final afterSelection = Selection(
-    start: Position(
-      path: node.path,
-      offset: insertion.selection.baseOffset,
-    ),
-    end: Position(
-      path: node.path,
-      offset: insertion.selection.extentOffset,
-    ),
-  );
+  final afterSelection = replacesBlocks
+      ? Selection.collapsed(
+          Position(
+            path: node.path,
+            offset: selection.startIndex + textInserted.length,
+          ),
+        )
+      : Selection(
+          start: Position(
+            path: node.path,
+            offset: insertion.selection.baseOffset,
+          ),
+          end: Position(
+            path: node.path,
+            offset: insertion.selection.extentOffset,
+          ),
+        );
 
   final transaction = editorState.transaction
     ..insertText(

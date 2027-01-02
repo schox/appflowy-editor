@@ -62,29 +62,29 @@ Future<void> onReplace(
     await editorState.apply(transaction);
   } else {
     await editorState.deleteSelection(selection);
-    // insert the replacement
-    final insertion = replacement.toInsertion();
+    // Fork patch 8: it goes where the cursor is now. The offsets the keyboard
+    // gives are in the text of all the blocks that were selected.
+    final cursor = editorState.selection?.normalized;
+    if (cursor == null || !cursor.isCollapsed) {
+      return;
+    }
+    final insertion = TextEditingDeltaInsertion(
+      oldText: editorState
+              .getNodeAtPath(cursor.start.path)
+              ?.delta
+              ?.toPlainText() ??
+          '',
+      textInserted: replacement.replacementText,
+      insertionOffset: cursor.startIndex,
+      selection: TextSelection.collapsed(
+        offset: cursor.startIndex + replacement.replacementText.length,
+      ),
+      composing: replacement.composing,
+    );
     await onInsert(
       insertion,
       editorState,
       characterShortcutEvents,
-    );
-  }
-}
-
-extension on TextEditingDeltaReplacement {
-  TextEditingDeltaInsertion toInsertion() {
-    final text = oldText.replaceRange(
-      replacedRange.start,
-      replacedRange.end,
-      '',
-    );
-    return TextEditingDeltaInsertion(
-      oldText: text,
-      textInserted: replacementText,
-      insertionOffset: replacedRange.start,
-      selection: selection,
-      composing: composing,
     );
   }
 }

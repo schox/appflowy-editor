@@ -61,12 +61,15 @@ Future<void> onNonTextUpdate(
     AppFlowyEditorLog.input.debug('[Android] onNonTextUpdate: $nonTextUpdate');
     if (selection != null) {
       final nonTextUpdateStart = nonTextUpdate.selection.start;
-      final selectionStart = selection.start.offset;
+      // Fork patch 8: the keyboard has it from its start, whichever way it was
+      // selected.
+      final start = selection.normalized.start;
+      final selectionStart = start.offset;
       if (nonTextUpdateStart != selectionStart) {
         editorState.updateSelectionWithReason(
           Selection.collapsed(
             Position(
-              path: selection.start.path,
+              path: start.path,
               offset: nonTextUpdateStart,
             ),
           ),

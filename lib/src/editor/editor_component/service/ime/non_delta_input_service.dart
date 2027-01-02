@@ -18,7 +18,11 @@ class NonDeltaTextInputService extends TextInputService with TextInputClient {
     required super.onPerformAction,
     super.contentInsertionConfiguration,
     super.onFloatingCursor,
+    this.isOverBlocks,
   });
+
+  /// Fork patch 8: whether what's selected goes over several blocks.
+  final bool Function()? isOverBlocks;
 
   @override
   TextRange? composingTextRange;
@@ -112,7 +116,11 @@ class NonDeltaTextInputService extends TextInputService with TextInputClient {
       return;
     }
 
-    final deltas = getTextEditingDeltas(currentTextEditingValue, value);
+    final deltas = getTextEditingDeltas(
+      currentTextEditingValue,
+      value,
+      replacesSelection: isOverBlocks?.call() ?? false,
+    );
     // On mobile, the IME will send a lot of updateEditingValue events, so we
     // need to debounce it to combine them together.
     Debounce.debounce(

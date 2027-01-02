@@ -260,8 +260,9 @@ class KeyboardServiceWidgetState extends State<KeyboardServiceWidget>
   // based on the given selection.
   TextEditingValue? _getCurrentTextEditingValue(Selection selection) {
     // Get all the editable nodes in the selection.
+    // Fork patch 8: in the order of the document, whichever way it was selected.
     final editableNodes = editorState
-        .getNodesInSelection(selection)
+        .getNodesInSelection(selection.normalized)
         .where((element) => element.delta != null);
 
     // if the selection is inline and the selection is updated by ui event,
@@ -287,11 +288,17 @@ class KeyboardServiceWidgetState extends State<KeyboardServiceWidget>
       // Remove the last '\n'.
       text = text.substring(0, text.length - 1);
 
+      // Fork patch 8: where the selection is in that text. Its end is counted
+      // from the start of the last block, which isn't the start of the text.
+      final (start, end) = (selection.normalized.start, selection.normalized.end);
+      final (first, last) = (editableNodes.first, editableNodes.last);
       return TextEditingValue(
         text: text,
         selection: TextSelection(
-          baseOffset: selection.startIndex,
-          extentOffset: selection.endIndex,
+          baseOffset: first.path.equals(start.path) ? start.offset : 0,
+          extentOffset: last.path.equals(end.path)
+              ? text.length - last.delta!.length + end.offset
+              : text.length,
         ),
         composing: composingTextRange,
       );
@@ -360,6 +367,7 @@ class KeyboardServiceWidgetState extends State<KeyboardServiceWidget>
 
   NonDeltaTextInputService buildTextInputService() {
     return NonDeltaTextInputService(
+      isOverBlocks: () => !(editorState.selection?.isSingle ?? true),
       onInsert: (insertion) async {
         for (final interceptor in interceptors) {
           final result = await interceptor.interceptInsert(

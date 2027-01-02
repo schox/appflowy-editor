@@ -56,10 +56,34 @@ Diff getDiff(String oldText, String newText, int cursorPosition) {
       : Diff(start, deleted, inserted);
 }
 
+/// Fork patch 8: what took the place of the selection in [oldValue], when that's
+/// all that changed, or null. Comparing the two texts can't always tell: "5"
+/// typed over "500" looks as if only "00" was deleted.
+Diff? getSelectionDiff(TextEditingValue oldValue, TextEditingValue newValue) {
+  final selection = oldValue.selection;
+  if (!selection.isValid || selection.isCollapsed) return null;
+  final before = oldValue.text.substring(0, selection.start);
+  final after = oldValue.text.substring(selection.end);
+  final text = newValue.text;
+  if (text.length < before.length + after.length ||
+      !text.startsWith(before) ||
+      !text.endsWith(after)) {
+    return null;
+  }
+  return Diff(
+    selection.start,
+    selection.textInside(oldValue.text),
+    text.substring(before.length, text.length - after.length),
+  );
+}
+
+/// With [replacesSelection], a change that could be to what's selected is taken
+/// as one: a selection over several blocks goes as a whole.
 List<TextEditingDelta> getTextEditingDeltas(
   TextEditingValue? oldValue,
-  TextEditingValue newValue,
-) {
+  TextEditingValue newValue, {
+  bool replacesSelection = false,
+}) {
   if (oldValue == null) {
     return [
       TextEditingDeltaNonTextUpdate(
@@ -70,11 +94,14 @@ List<TextEditingDelta> getTextEditingDeltas(
     ];
   }
   final currentText = oldValue.text;
-  final diff = getDiff(
-    currentText,
-    newValue.text,
-    newValue.selection.extentOffset,
-  );
+  final diff = (replacesSelection && currentText != newValue.text
+          ? getSelectionDiff(oldValue, newValue)
+          : null) ??
+      getDiff(
+        currentText,
+        newValue.text,
+        newValue.selection.extentOffset,
+      );
   if (diff.inserted.isNotEmpty && diff.deleted.isEmpty) {
     return [
       TextEditingDeltaInsertion(
