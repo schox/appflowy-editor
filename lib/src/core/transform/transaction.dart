@@ -47,6 +47,16 @@ class Transaction {
   // mark needs to be composed
   bool markNeedsComposing = false;
 
+  /// The deltas waiting to be composed, by node.
+  ///
+  /// This is for make calling the text functions below as chained.
+  /// For example, transaction..deleteText(..)..insertText(..);
+  ///
+  /// Fork patch 11: a transaction's own. It was one list for every transaction
+  /// there is, and one that's never applied (its editor is read-only, or has
+  /// closed) left its text there for the next, in any document.
+  final Map<Node, List<Delta>> _composeMap = {};
+
   /// Inserts the [Node] at the given [Path].
   void insertNode(
     Path path,
@@ -187,12 +197,6 @@ class Transaction {
 }
 
 extension TextTransaction on Transaction {
-  /// We use this map to cache the delta waiting to be composed.
-  ///
-  /// This is for make calling the below function as chained.
-  /// For example, transaction..deleteText(..)..insertText(..);
-  static final Map<Node, List<Delta>> _composeMap = {};
-
   /// Inserts the [text] at the given [index].
   ///
   /// If the [attributes] is null, the attributes of the previous character will be used.

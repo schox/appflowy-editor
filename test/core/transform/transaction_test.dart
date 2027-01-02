@@ -641,4 +641,25 @@ void main() async {
       ),
     );
   });
+
+  test('a transaction that is never applied leaves nothing for the next',
+      () async {
+    EditorState stateOf(String text) => EditorState(
+          document: Document(
+            root: pageNode(children: [paragraphNode(text: text)]),
+          ),
+        );
+    Node line(EditorState editorState) => editorState.getNodeAtPath([0])!;
+
+    final readOnly = stateOf('first')..editable = false;
+    final editorState = stateOf('second');
+    await readOnly
+        .apply(readOnly.transaction..insertText(line(readOnly), 0, 'x'));
+    editorState.transaction.insertText(line(editorState), 0, 'never applied');
+    await editorState.apply(
+      editorState.transaction..insertText(line(editorState), 6, '!'),
+    );
+    expect(line(readOnly).delta!.toPlainText(), 'first');
+    expect(line(editorState).delta!.toPlainText(), 'second!');
+  });
 }
